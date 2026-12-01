@@ -476,7 +476,8 @@ sap.ui.jsfragment("bin.forms.br.rep.pursum", {
                     "qty": {
                         "mTitle": "Pk Qty",
                         "mUIHelper": {
-                            "display_width": 60
+                            "display_width": 60,
+                            "display_format": "QTY_FORMAT"
                         }
                     },
                 },
