@@ -2262,7 +2262,7 @@ sap.ui.jsfragment("bin.forms.jo.jo", {
                 afterNewRow: function (qry, idx, ld) {
                     thatForm.fileUpload = undefined;
                     if (qry.name == "qry1") {
-                        thatForm.frm.objs["qry1._cmdIssueVou"].obj.setText("Show Issues (0)");
+                        thatForm.frm.objs["qry2._cmdIssueVou"].obj.setText("Show Issues (0)");
                         thatForm.dlvqty = 0;
                         thatForm.fetchCustItems = false;
                         thatForm.fetchCustExp = false;
