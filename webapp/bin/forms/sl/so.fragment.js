@@ -657,7 +657,7 @@ sap.ui.jsfragment("bin.forms.sl.so", {
                 afterLoadQry: function (qry) {
                     qry.formview.setFieldValue("pac", qry.formview.getFieldValue("keyfld"));
                     if (qry.name == "qry1") {
-                        thatForm.helperFunc.getCustTelData();
+                        thatForm.helperFunc.getCustTelData(true);
                         thatForm.view.byId("txtMsg" + thatForm.timeInLong).setText("");
                         UtilGen.Search.getLOVSearchField("select name from salesp where no = :CODE ", qry.formview.objs["qry1.ord_empno"].obj, undefined, that.frm.objs["qry1.txt_empname"].obj);
                         var saleinv = Util.getSQLValue("select saleinv from pord1 where keyfld=" + qry.formview.getFieldValue("keyfld"));
@@ -1187,8 +1187,8 @@ sap.ui.jsfragment("bin.forms.sl.so", {
                     insert_allowed: false,
                     require: true
                 },
-                add_tel: {
-                    colname: "add_tel",
+                addr_tel: {
+                    colname: "addr_tel",
                     data_type: FormView.DataType.String,
                     class_name: FormView.ClassTypes.TEXTFIELD,
                     title: '@{\"text\":\"txtCustTel\",\"width\":\"40%\","textAlign":"End","styleClass":"redText boldText"}',
@@ -1206,7 +1206,7 @@ sap.ui.jsfragment("bin.forms.sl.so", {
                             thatForm.helperFunc.getCustTelData();
                         },
                         valueHelpRequest: function (e) {
-
+                            thatForm.helperFunc.showCustTelDlg();
                         }
                     },
                     edit_allowed: false,
@@ -2400,7 +2400,17 @@ sap.ui.jsfragment("bin.forms.sl.so", {
             var cnt = Util.getSQLValue(sqcnt);
             return cnt;
         },
+        getCustTelData: function (pQryFromPord) {
+            var qryFromPord = Util.nvl(pQryFromPord, false);
+            var thatForm = this.thatForm;            
+            thatForm.custTelData = {};
+                        
+        },
+        showCustTelDlg() {
+
+        }
     }
+
     ,
 
     loadData: function () {

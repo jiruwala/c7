@@ -19,24 +19,48 @@ sap.ui.define("sap/ui/ce/generic/ReportUtils", [],
             },
             Parameters: {
                 colSpan: "XL2 L2 M2 S12",
-                getTodate: function () {
+                getFromdate: function (sett) {
                     return {
-                        colname: "todate",
-                        data_type: FormView.DataType.Date,
-                        class_name: FormView.ClassTypes.DATEFIELD,
-                        title: '{\"text\":\"To\",\"width\":\"15%\","textAlign":"End"}',
-                        title2: "",
-                        display_width: this.colSpan,
-                        display_align: "ALIGN_RIGHT",
-                        display_style: "",
-                        display_format: "",
-                        default_value: "$TODAY",
-                        other_settings: { width: "35%" },
-                        list: undefined,
-                        edit_allowed: true,
-                        insert_allowed: true,
-                        require: true,
-                        dispInPara: true,
+                        ...{
+                            colname: "fromdate",
+                            data_type: FormView.DataType.Date,
+                            class_name: FormView.ClassTypes.DATEFIELD,
+                            title: '{\"text\":\"fromDate\",\"width\":\"15%\","textAlign":"End"}',
+                            title2: "",
+                            display_width: this.colSpan,
+                            display_align: "ALIGN_RIGHT",
+                            display_style: "",
+                            display_format: "",
+                            default_value: "$FIRSTDATEOFMONTH",
+                            other_settings: { width: "35%" },
+                            list: undefined,
+                            edit_allowed: true,
+                            insert_allowed: true,
+                            require: true,
+                            dispInPara: true,
+                        }, ...sett
+                    };
+                },
+                getTodate: function (sett) {
+                    return {
+                        ...{
+                            colname: "todate",
+                            data_type: FormView.DataType.Date,
+                            class_name: FormView.ClassTypes.DATEFIELD,
+                            title: '{\"text\":\"toDate\",\"width\":\"15%\","textAlign":"End"}',
+                            title2: "",
+                            display_width: this.colSpan,
+                            display_align: "ALIGN_RIGHT",
+                            display_style: "",
+                            display_format: "",
+                            default_value: "$TODAY",
+                            other_settings: { width: "35%" },
+                            list: undefined,
+                            edit_allowed: true,
+                            insert_allowed: true,
+                            require: true,
+                            dispInPara: true,
+                        }, ...sett
                     };
                 },
                 getPrefer: function (thatForm, preferObjStr, preferNameObjStr, ptxtWidth, pobjWidth) {

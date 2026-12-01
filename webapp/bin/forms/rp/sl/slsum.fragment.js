@@ -171,7 +171,7 @@ sap.ui.jsfragment("bin.forms.rp.sl.slsum", {
                                             qr.getControl().setVisibleRowCountMode(sap.ui.table.VisibleRowCountMode.Fixed);
                                             // var r = UtilGen.dispTblRecsByDevice({ "S": 10, "M": 17, "L": 22, "XL": 30 });
                                             qr.getControl().setVisibleRowCount(10);
-                                            qr.setAutoDispRecords(thatForm.mainPage,{ "S": 70, "M": 40, "L": 35, "XL": 20 });
+                                            qr.setAutoDispRecords(thatForm.mainPage, { "S": 70, "M": 40, "L": 35, "XL": 20 });
                                             qr.getControl().setRowHeight(18);
                                             qr.filterCols = ["DESCR", "INV_REFNM", "REFER", "LOCATION_NAME", "SLSMN_NAME", "MONTH"];
                                             qr.createToolbar(qr.disp_class, qr.filterCols,
@@ -384,15 +384,15 @@ sap.ui.jsfragment("bin.forms.rp.sl.slsum", {
                     },
                     {
                         disp: "cost",
-                        exp: "nvl(SUM(GET_ITEM_COST_FORMULA(refer)* (QTYOUT-QTYIN) ),0) ",
+                        exp: "nvl(SUM(pkcost*(QTYOUT-QTYIN) ),0) ",
                     },
                     {
                         disp: "profitamt",
-                        exp: "nvl(SUM((((PRICE+ADD_AMT_GROSS)-(DISC_AMT+DISC_AMT_GROSS) )/PACK)* (((QTYOUT-free_allqty)-QTYIN))),0) - nvl(SUM(GET_ITEM_COST_FORMULA(refer)* (QTYOUT-QTYIN) ),0) ",
+                        exp: "nvl(SUM((((PRICE+ADD_AMT_GROSS)-(DISC_AMT+DISC_AMT_GROSS) )/PACK)* (((QTYOUT-free_allqty)-QTYIN))),0) - nvl(SUM(pkcost* (QTYOUT-QTYIN) ),0) ",
                     },
                     {
                         disp: "profitmargin",
-                        exp: "round(getavgprice( nvl(SUM((((PRICE+ADD_AMT_GROSS)-(DISC_AMT+DISC_AMT_GROSS) )/PACK)* (((QTYOUT-free_allqty)-QTYIN))),0) - nvl(SUM(GET_ITEM_COST_FORMULA(refer)* (QTYOUT-QTYIN) ),0)   ,   nvl(SUM((((PRICE+ADD_AMT_GROSS)-(DISC_AMT+DISC_AMT_GROSS) )/PACK)* (((QTYOUT-free_allqty)-QTYIN))),0)  ,  max(1) )*100,1) ||'%' ",
+                        exp: "round(getavgprice( nvl(SUM((((PRICE+ADD_AMT_GROSS)-(DISC_AMT+DISC_AMT_GROSS) )/PACK)* (((QTYOUT-free_allqty)-QTYIN))),0) - nvl(SUM(pkcost* (QTYOUT-QTYIN) ),0)   ,   nvl(SUM((((PRICE+ADD_AMT_GROSS)-(DISC_AMT+DISC_AMT_GROSS) )/PACK)* (((QTYOUT-free_allqty)-QTYIN))),0)  ,  max(1) )*100,1) ||'%' ",
                     },
 
 
