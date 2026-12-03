@@ -322,6 +322,15 @@ sap.ui.jsfragment("bin.forms.alum.cont1", {
 
                 },
                 beforeDelRow: function (qry, idx, ld, data) {
+                    var delAdd = "";
+                    if (qry.name == "qry1") {
+                        var kf = thatForm.frm.getFieldValue("keyfld");
+                        delAdd = "C7_CONTRACTS1_POSTJV(" + kf + ",'Y');" +
+                            "delete from c7_attach where kind_of='cont1'and refer=:qry1.keyfld ;" +
+                            "delete from c7_contracts1_items where keyfld=:pac;" +
+                            "delete from c7_contracts1_steps where keyfld=:pac ;" + delAdd;
+                        return delAdd;
+                    }
 
                 },
                 afterDelRow: function (qry, ld, data) {
@@ -329,14 +338,6 @@ sap.ui.jsfragment("bin.forms.alum.cont1", {
                     var kf = thatForm.frm.getFieldValue("keyfld");
                     if (qry.name == "qry2" && qry.insert_allowed && ld != undefined && ld.rows.length == 0)
                         qry.obj.addRow();
-
-                    if (qry.name == "qry1") {
-                        delAdd = "C7_CONTRACTS1_POSTJV(" + kf + ",'Y');" +
-                            "delete from c7_attach where kind_of='cont1'and refer=:qry1.keyfld ;" +
-                            "delete from c7_contracts1_items where keyfld=:pac;" +
-                            "delete from c7_contracts1_steps where keyfld=:pac ;" + delAdd;
-                        return delAdd;
-                    }
 
                 },
                 onCellRender: function (qry, rowno, colno, currentRowContext) {
