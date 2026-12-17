@@ -221,7 +221,7 @@ sap.ui.jsfragment("bin.forms.gl.postv", {
                 UtilGen.execCmd("gl.pvc formType=dialog formSize=100%,80% readonly=true status=view keyfld=" + kfld + " jvpos=" + jvpos, that.view, obj, undefined);
             } else if (vcd == 2 && (typ == 1 || typ == 6)) {
                 UtilGen.execCmd("gl.rv formType=dialog formSize=100%,80% readonly=true status=view keyfld=" + kfld + " jvpos=" + jvpos, that.view, obj, undefined);
-            } else if (vcd == 3 && (typ == 2 || typ == 7)) {
+            } else if (vcd == 2 && (typ == 2 || typ == 7)) {
                 UtilGen.execCmd("gl.rvc formType=dialog formSize=100%,80% readonly=true status=view keyfld=" + kfld + " jvpos=" + jvpos, that.view, obj, undefined);
             }
             else {

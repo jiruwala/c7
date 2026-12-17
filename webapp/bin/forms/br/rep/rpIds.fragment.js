@@ -174,6 +174,9 @@ sap.ui.jsfragment("bin.forms.br.rep.rpIds", {
                                         },
                                         bat7OnSetFieldGetData: function (qryObj) {
                                             thatForm.helperFunc.getQry(qryObj);
+                                            if (qryObj.rep.hideMainMenu)
+                                                UtilGen.DBView.autoShowHideMenu(!qryObj.rep.hideMainMenu, thatForm.jp);
+
                                         }
                                     },
                                 }
@@ -211,7 +214,7 @@ sap.ui.jsfragment("bin.forms.br.rep.rpIds", {
                     display_align: "ALIGN_RIGHT",
                     display_style: "",
                     display_format: "",
-                    default_value: "$FIRSTDATEOFYEAR",
+                    default_value: "$FIRSTDATEOFMONTH",
                     other_settings: { width: "35%" },
                     list: undefined,
                     edit_allowed: true,
@@ -290,6 +293,63 @@ sap.ui.jsfragment("bin.forms.br.rep.rpIds", {
                     display_format: "",
                     default_value: "",
                     other_settings: { width: "49%", editable: false },
+                    list: undefined,
+                    edit_allowed: false,
+                    insert_allowed: false,
+                    require: false,
+                    dispInPara: true,
+                },
+                psalesp: {
+                    colname: "psalesp",
+                    data_type: FormView.DataType.String,
+                    class_name: FormView.ClassTypes.TEXTFIELD,
+                    title: '{\"text\":\"txtSalesPerson\",\"width\":\"15%\","textAlign":"End"}',
+                    title2: "",
+                    display_width: colSpan,
+                    display_align: "ALIGN_RIGHT",
+                    display_style: "",
+                    display_format: "",
+                    default_value: "",
+                    other_settings: {
+                        showValueHelp: true,
+                        change: function (e) {
+                            var vl = e.oSource.getValue();
+                            thatForm.frm.setFieldValue(repCode + "@parameter.salesp", vl, vl, false);
+                            var vlnm = Util.getSQLValue("select name from salesp where no =" + Util.quoted(vl));
+                            thatForm.frm.setFieldValue(repCode + "@parameter.slsname", vlnm, vlnm, false);
+
+                        },
+                        valueHelpRequest: function (event) {
+                            var sq = "select no code,name from salesp where type='S' order by no";
+                            var pListPara = {
+                            };
+
+                            Util.show_list(sq, ["CODE", "NAME"], "", function (data) {
+                                thatForm.frm.setFieldValue(repCode + "@parameter.psalesp", data.CODE, data.CODE, true);
+                                thatForm.frm.setFieldValue(repCode + "@parameter.slsname", data.NAME, data.NAME, true);
+                                return true;
+                            }, "100%", "100%", undefined, false, undefined, undefined, undefined, undefined, undefined, undefined, undefined);
+                        },
+                        width: "35%"
+                    },
+                    list: undefined,
+                    edit_allowed: true,
+                    insert_allowed: true,
+                    require: false,
+                    dispInPara: true,
+                },
+                slsname: {
+                    colname: "slsname",
+                    data_type: FormView.DataType.String,
+                    class_name: FormView.ClassTypes.TEXTFIELD,
+                    title: '@{\"text\":\"\",\"width\":\"0px\","textAlign":"End"}',
+                    title2: "",
+                    display_width: colSpan,
+                    display_align: "ALIGN_RIGHT",
+                    display_style: "",
+                    display_format: "",
+                    default_value: "",
+                    other_settings: { width: "50%", editable: false },
                     list: undefined,
                     edit_allowed: false,
                     insert_allowed: false,
@@ -386,6 +446,7 @@ sap.ui.jsfragment("bin.forms.br.rep.rpIds", {
                 " from joined_corder where " +
                 " ORD_DATE>=:parameter.fromdate " +
                 " AND ORD_DATE<=:parameter.todate  " +
+                " AND (cust_salesp=':parameter.psalesp' OR RTRIM(':parameter.psalesp') IS NULL) " +
                 " and (':parameter.ploc' like '%\"'||JOINED_CORDER.location_code||'\"%' ) " +
                 " AND (ORD_REF=':parameter.pcust' OR RTRIM(':parameter.pcust') IS NULL) " +
                 " AND (ord_type=':parameter.ptype' OR RTRIM(':parameter.ptype') IS NULL)" +
