@@ -1187,33 +1187,6 @@ sap.ui.jsfragment("bin.forms.sl.so", {
                     insert_allowed: false,
                     require: true
                 },
-                addr_tel: {
-                    colname: "addr_tel",
-                    data_type: FormView.DataType.String,
-                    class_name: FormView.ClassTypes.TEXTFIELD,
-                    title: '@{\"text\":\"txtCustTel\",\"width\":\"40%\","textAlign":"End","styleClass":"redText boldText"}',
-                    title2: "",
-                    canvas: "default_canvas",
-                    display_width: codSpan,
-                    display_align: "ALIGN_CENTER",
-                    display_style: "",
-                    display_format: "",
-                    other_settings: {
-                        editable: true,
-                        width: "20%",
-                        showValueHelp: true,
-                        change: function (e) {
-                            thatForm.helperFunc.getCustTelData();
-                        },
-                        valueHelpRequest: function (e) {
-                            thatForm.helperFunc.showCustTelDlg();
-                        }
-                    },
-                    edit_allowed: false,
-                    insert_allowed: true,
-                    require: false,
-                    keyboardFocus: true,
-                },
                 reserved_stock: {
                     colname: "reserved_stock",
                     data_type: FormView.DataType.String,
