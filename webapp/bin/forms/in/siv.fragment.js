@@ -175,7 +175,15 @@ sap.ui.jsfragment("bin.forms.in.siv", {
                         },
                         table_name: "INVOICE2",
                         before_add_table: function (scrollObjs, qrj) {
-                            UtilGen.createDefaultToolbar1(qrj, ["REFER", "DESCRX"], true);
+                            UtilGen.createDefaultToolbar1(qrj, ["REFER", "DESCRX"], false);
+                            qrj.showToolbar.toolbar.addContent(new sap.m.Button({
+                                icon: "sap-icon://excel-attachment",
+                                tooltip: "Paste table from excel",
+                                press: function () {
+                                    thatForm.helperFunc.importClip(qrj);
+                                }
+                            }));
+                            qrj.showToolbar.toolbar.addContent(new sap.m.ToolbarSpacer());
                             var colsetitems = UtilGen.addItemsInfoCmd({
                                 thatForm: thatForm,
                                 qrj: qrj,
@@ -357,7 +365,8 @@ sap.ui.jsfragment("bin.forms.in.siv", {
                     // frm.loadData(undefined, FormView.RecordStatus.NEW);
                 },
                 beforeSaveQry: function (qry, sqlRow, rowno) {
-                    thatForm.helperFunc.beforeSaveValidateQry(qry);
+                    if (qry.name == "qry1")
+                        thatForm.helperFunc.beforeSaveValidateQry(qry);
                     if (qry.name == "qry2") {
                         var kf = thatForm.frm.getFieldValue("qry1.keyfld");
                         var odt = thatForm.frm.getFieldValue("qry1.invoice_date");
@@ -946,7 +955,7 @@ sap.ui.jsfragment("bin.forms.in.siv", {
                 if (Util.nvl(on, "") != "")
                     findno = Util.getSQLValue("select nvl(max(invoice_no),'') from invoice1 where invoice_no=" + on + " and invoice_code=" + thatForm.vars.vou_code + " and location_code='" + loc + "' and type=" + typ);
                 if (Util.nvl(findno, '') != '') {
-                    var no = Util.getSQLValue("select nvl(max(invoice_no),0)+1 from invoice1 where invoice_code=" + thatForm.vars.vou_code + " and location_code='" + loc + "' type=" + typ);
+                    var no = Util.getSQLValue("select nvl(max(invoice_no),0)+1 from invoice1 where invoice_code=" + thatForm.vars.vou_code + " and location_code='" + loc + "' and type=" + typ);
                     qry.formview.setFieldValue("qry1.invoice_no", no, no, true);
                 }
 
@@ -1051,7 +1060,107 @@ sap.ui.jsfragment("bin.forms.in.siv", {
 
                 }, undefined, undefined, "OK");
 
-        }
+        },
+        importClip: function (qrj) {
+            var thatForm = this.thatForm;
+            if (qrj.getControl().view.objs["qry1"].status != FormView.RecordStatus.NEW && qrj.getControl().view.objs["qry1"].status != FormView.RecordStatus.EDIT) {
+                sap.m.MessageToast.show("Not in new / edit mode !");
+                return;
+            }
+            var getColByTitle = function (cn) {
+                var col = undefined;
+                var cols = qrj.mLctb.cols;
+                if (Util.nvl(col, "") == "") {
+                    for (var i = 0; i < cols.length; i++)
+                        if (Util.getLangText(cols[i].mTitle).toUpperCase() == cn.toUpperCase()) {
+                            col = cols[i].mHideCol ? undefined : cols[i];
+                            break;
+                        }
+                }
+
+                if (Util.nvl(col, undefined) == undefined)
+                    col = qrj.mLctb.getColByName(cn);
+                return col;
+            };
+            var doImp = function (sText) {
+                qrj.updateDataToControl();
+
+
+                const aRows = sText.trim().split(/\r?\n/);
+                const aHeaders = aRows[0].split("\t");
+                const aData = [];
+                var sett = sap.ui.getCore().getModel("settings").getData();
+                var sdf = new simpleDateFormat(sett["ENGLISH_DATE_FORMAT"]);
+
+                for (let i = 1; i < aRows.length; i++) {
+                    const aCols = aRows[i].split("\t");
+                    let oRow = {};
+
+                    aHeaders.forEach(function (h, idx) {
+                        oRow[h.trim()] = (aCols[idx] || "").trim();
+                    });
+
+                    aData.push(oRow);
+                }
+                console.log(aData);
+                qrj.updateDataToTable();
+                var ld = qrj.mLctb;
+                var rn = ld.rows.length - 1;
+
+                for (var o in aData) {
+                    var keys = Object.keys(aData[o]);
+                    if (rn < 0 || ld.getFieldValue(rn, "REFER") != "")
+                        rn = ld.addRow();
+                    for (var k in keys) {
+                        var col = Util.nvl(getColByTitle(keys[k].toUpperCase()), undefined);
+                        col = col == "" ? "" : col.mColName;
+                        if (col != "" &&
+                            (!ld.getColByName(col).mHideCol)
+                        ) {
+                            var vl = aData[o][keys[k]];
+                            if (ld.getColByName(col).getMUIHelper().data_type === "date")
+                                vl = sdf.format(vl);
+                            if (ld.getColByName(col).getMUIHelper().data_type === "number") {
+                                vl = Util.extractNumber(vl);
+                            }
+                            ld.setFieldValue(rn, col, vl);
+                            if (col == "REFER") {
+                                var sq = thatForm.frm.parseString(
+                                    "select descr,packd,pack,unitd,get_item_cost(reference,:qry1.invoice_date ) UCOST from items where childcounts=0 and flag=1 and reference='" + vl + "'"
+                                );
+                                var nm = Util.execSQLWithData(sq);
+
+                                var pcost = nm[0].UCOST * nm[0].PACK;
+
+                                ld.setFieldValue(rn, "DESCRX", nm[0].DESCR);
+                                ld.setFieldValue(rn, "PACKD", nm[0].PACKD);
+                                ld.setFieldValue(rn, "UNITD", nm[0].UNITD);
+                                ld.setFieldValue(rn, "PACK", nm[0].PACK);
+                                ld.setFieldValue(rn, "PACK", nm[0].PACK);
+                                ld.setFieldValue(rn, "PRICE", pcost);
+                                ld.setFieldValue(rn, "PKCOST", (pcost / nm[0].PACK));
+
+                            }
+                        }
+                    }
+                };
+                qrj.updateDataToControl();
+                sap.m.MessageToast.show("Excel imported");
+                // this.getView().setModel(
+                //     new sap.ui.model.json.JSONModel({ items: aData }),
+                //     "excel"
+                // );
+            };
+            UtilGen.inputDialogText("Paste excel ", "", "", function (str) {
+                if (Util.nvl(str, "").trim().length <= 0) { FormView.msgCustom("Err !, Must enter valid value !"); return false; }
+                doImp(str);
+                return true;
+            }, function () {
+                FormView.err("Must enter List value !");
+            }, undefined, undefined, {});
+
+
+        },
     }
     ,
 

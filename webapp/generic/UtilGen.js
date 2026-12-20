@@ -2434,7 +2434,7 @@ sap.ui.define("sap/ui/ce/generic/UtilGen", [],
                         var cols = qrj.mLctb.cols;
                         if (Util.nvl(col, "") == "") {
                             for (var i = 0; i < cols.length; i++)
-                                if (cols[i].mTitle.toUpperCase() == cn.toUpperCase()) {
+                                if (Util.getLangText(cols[i].mTitle).toUpperCase() == cn.toUpperCase()) {
                                     col = cols[i].mHideCol ? undefined : cols[i];
                                     break;
                                 }
@@ -2489,6 +2489,10 @@ sap.ui.define("sap/ui/ce/generic/UtilGen", [],
                                     ld.setFieldValue(rn, col, vl);
                                     if (col == "ACCNO") {
                                         var nm = Util.getSQLValue("select name from acaccount where childcount=0 and actype=0 and accno='" + vl + "'");
+                                        ld.setFieldValue(rn, "ACNAME", nm);
+                                    }
+                                    if (col == "CUST_CODE") {
+                                        var nm = Util.getSQLValue("select name from c_ycust where childcount=0 and code='" + vl + "'");
                                         ld.setFieldValue(rn, "ACNAME", nm);
                                     }
                                     if (col == "CUST_CODE") {
