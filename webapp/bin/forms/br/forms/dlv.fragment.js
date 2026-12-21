@@ -685,7 +685,13 @@ sap.ui.jsfragment("bin.forms.br.forms.dlv", {
                     display_align: "ALIGN_CENTER",
                     display_style: "",
                     display_format: "",
-                    other_settings: { editable: true, width: "30%" },
+                    other_settings: {
+                        editable: true, width: "30%",
+                        change: function () {
+                            thatForm.helperFunc.fetchItem(false);
+                        }
+
+                    },
                     edit_allowed: false,
                     insert_allowed: true,
                     require: true
@@ -1803,6 +1809,38 @@ sap.ui.jsfragment("bin.forms.br.forms.dlv", {
                     FormView.err("Save Denied: QTY invalid value !");
             }
 
+        },
+        fetchItem: function () {
+            var rfrFld = "ord_no";
+            var thatForm = this.thatForm;
+            if (thatForm.frm.objs["qry1"].status != FormView.RecordStatus.NEW)
+                return;
+            setTimeout(function () {
+                var rfr = thatForm.frm.getFieldValue("qry1." + rfrFld);
+                var loc = thatForm.frm.getFieldValue("qry1.location_code");
+                var typ = thatForm.frm.getFieldValue("qry1.ord_type");
+                var qr = Util.execSQLWithData("select keyfld,ord_refnm from order1 where ORD_CODE=9 AND " + rfrFld + "='" + rfr + "'");
+                if (Util.nvl(qr, "") == "" || qr.length == 0)
+                    return;
+                var rfrx = qr[0].KEYFLD;
+                var desx = qr[0].ORD_DESCR;
+                if (qr.length == 1)
+                    Util.simpleConfirmDialog("Delivery existed for client :" + desx + " fetch data ?", function (oAction) {
+                        thatForm.frm.setFieldValue('pac', rfrx);
+                        thatForm.frm.setQueryStatus(undefined, FormView.RecordStatus.VIEW);
+                        thatForm.frm.loadData(undefined, FormView.RecordStatus.VIEW);
+
+                    }, undefined, undefined, "OK");
+                else
+                    UtilGen.Search.do_quick_search_simple("select O.location_code,L.NAME,it.DESCR typedescr, o.ord_no,o.ord_ref,o.ord_refnm, o.keyfld from order1 o,locations l,invoicetype it where o.ord_code=9 and it.location_code=o.location_code and l.code=o.location_code and it.no=o.ord_type and o." + rfrFld + " = '" + rfr + "' order by o.location_code,o.ord_no ",
+                        ["ORD_NO", "ORD_REFNM", "AREA"], function (data) {
+                            var bn = data.KEYFLD;
+                            thatForm.frm.setFieldValue('pac', bn);
+                            thatForm.frm.setQueryStatus(undefined, FormView.RecordStatus.VIEW);
+                            thatForm.frm.loadData(undefined, FormView.RecordStatus.VIEW);
+                        });
+
+            });
         }
     }
     ,
