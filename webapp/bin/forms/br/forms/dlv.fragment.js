@@ -311,7 +311,7 @@ sap.ui.jsfragment("bin.forms.br.forms.dlv", {
                         var rfr = ld.getFieldValue(rowno, "ORD_SHIP");
                         var pos = ld.getFieldValue(rowno, "ORD_POS");
                         var dt = Util.execSQLWithData("select packd,unitd,pack from items where reference='" + rfr + "'", "Item # " + rfr + " not a valid !");
-                        var sq = "update c_order1 set ord_packd=':pkd',ord_unitd=':unitd' ,ord_pack=:pack where keyfld=:kf and ord_pos=:pos "
+                        var sq = "update c_order1 set ord_packd=':pkd',ord_unitd=':unitd' ,ord_pack=:pack,ord_pkqty=tqty where keyfld=:kf and ord_pos=:pos "
                             .replaceAll(":pkd", dt[0].PACKD)
                             .replaceAll(":unitd", dt[0].UNITD)
                             .replaceAll(":pack", dt[0].PACK)
@@ -973,7 +973,7 @@ sap.ui.jsfragment("bin.forms.br.forms.dlv", {
                         editable: true, width: "14%", text: Util.getLangText("soaTxt"), press: function () {
                             var ac = thatForm.frm.getFieldValue("qry1.ord_ref");
                             if (Util.nvl(ac, "") != "")
-                                UtilGen.execCmd("testRep5 formType=dialog repno=0 para_PARAFORM=false para_EXEC_REP=true pref=" + ac + "", UtilGen.DBView, UtilGen.DBView, UtilGen.DBView.newPage);
+                                UtilGen.execCmd("testRep5 formType=dialog repno=0 para_PARAFORM=false para_EXEC_REP=true inclUnpostDlv=Y inclUnpost=Y pref=" + ac + "", UtilGen.DBView, UtilGen.DBView, UtilGen.DBView.newPage);
                             return true;
 
                         }
