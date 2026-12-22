@@ -207,7 +207,7 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                     display_align: "ALIGN_RIGHT",
                     display_style: "",
                     display_format: "",
-                    default_value: "$FIRSTDATEOFYEAR",
+                    default_value: "$FIRSTDATEOFMONTH",
                     other_settings: { width: "35%" },
                     list: undefined,
                     edit_allowed: true,
@@ -288,6 +288,24 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                     dispInPara: true,
                     trueValues: ["Y", "N"]
                 },
+                inclCusts: {
+                    colname: "inclCusts",
+                    data_type: FormView.DataType.String,
+                    class_name: FormView.ClassTypes.CHECKBOX,
+                    title: '{\"text\":\"paraInclCusts\",\"width\":\"15%\","textAlign":"End","styleClass":""}',
+                    title2: "",
+                    display_width: colSpan,
+                    display_align: "ALIGN_LEFT",
+                    display_style: "",
+                    display_format: "",
+                    default_value: "N",
+                    other_settings: { selected: false, width: "20%", trueValues: ["Y", "N"] },
+                    edit_allowed: true,
+                    insert_allowed: true,
+                    require: false,
+                    dispInPara: true,
+                    trueValues: ["Y", "N"]
+                },
             };
             return para;
         },
@@ -308,10 +326,11 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
             var fromdt = thatForm.frm.getFieldValue("parameter.fromdate");
             var todt = thatForm.frm.getFieldValue("parameter.todate");
             var iu = thatForm.frm.getFieldValue("parameter.inclUnpost");
+            var ics = thatForm.frm.getFieldValue("parameter.inclCusts");
             // sql to add un sold delivereis sales persons from c_ycust
             var sqNotInv = " select  '' PARENTACC," +
                 " 1 LEVELNO," +
-                "0 CHILDCOUNT,   y.salesp slsmn,sp.name ," +
+                " 0 CHILDCOUNT,   y.salesp||'' slsmn,sp.name ," +
                 " nvl(sum(tqty),0) pkqty,nvl(sum(sale_price*tqty),0) sal_amt,0 coll_amt,0 avsales from c_ycust y, c_order1 o ,salesp sp " +
                 " where o.ord_code=9 and o.saleinv is null and o.ord_ref=y.code and sp.no=y.salesp " +
                 " and o.ord_date>=:parameter.fromdate " +
@@ -319,9 +338,9 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                 " and y.salesp not in (select distinct x.salesp from pur1 px,c_ycust x " +
                 " where x.code=px.c_cus_no and px.invoice_code=21 and invoice_date>=:parameter.fromdate  " +
                 " and invoice_date<=:parameter.todate )" +
-                " group by y.salesp,sp.name ";
+                " group by y.salesp||'',sp.name ";
 
-            var sq = "SELECT '' PARENTACC ,1 LEVELNO , 0 CHILDCOUNT, nvl(j.SLSMN,'-1') slsmn,nvl(SLSMN_NAME,'-') slsmn_name," +
+            var sq = "SELECT '' PARENTACC ,1 LEVELNO , 0 CHILDCOUNT, nvl(j.SLSMN||'','-1') slsmn,nvl(SLSMN_NAME,'-') slsmn_name," +
                 " sum(allqty/pack) " + (iu == "Y" ? "+ nvl((dlvqty),0) " : "") + " pkqty , " +
                 " SUM(((PRICE+ADD_AMT_GROSS)/PACK)*(QTYOUT-QTYIN)) " +
                 (iu == "Y" ? "+ nvl((dlvamt),0) " : "") +
@@ -337,16 +356,90 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                     " from c_order1 o,c_ycust y where saleinv is null and o.ord_code=9 and y.code=o.ord_ref " +
                     " and o.ord_date>=:parameter.fromdate and o.ord_date<=:parameter.todate " +
                     " and y.salesp>=:parameter.fromsales and y.salesp<=:parameter.tosales " +
-                    " group by y.salesp) " : " (select -1 dlvslsmn ,0 dlvqty,0 dlvamt from dual )") + " dlvqr " +
+                    " group by y.salesp ) " : " (select -1 dlvslsmn ,0 dlvqty,0 dlvamt from dual )") + " dlvqr " +
                 " WHERE j.INVOICE_CODE=21 " +
                 " and j.slsmn=col.slsmn(+) " +
                 " and j.slsmn=dlvqr.dlvslsmn(+) " +
                 " and j.invoice_date>=:parameter.fromdate and " +
                 " j.invoice_date<=:parameter.todate " +
                 " and j.slsmn>=:parameter.fromsales and j.slsmn<=:parameter.tosales " +
-                " GROUP BY nvl(j.SLSMN,'-1'),nvl(j.SLSMN_NAME,'-'),NVL ( (col.amt), 0) ,nvl(dlvamt,0),nvl(dlvqty,0) " +
-                (iu == "Y" ? " union all " + sqNotInv : "") +
-                " ORDER BY 4 ";
+                " GROUP BY nvl(j.SLSMN||'','-1'),nvl(j.SLSMN_NAME,'-'),NVL ( (col.amt), 0) ,nvl(dlvamt,0),nvl(dlvqty,0) " +
+                (iu == "Y" ? " union all " + sqNotInv : "");
+            if (ics == "Y") {
+                sq = sq.replaceAll("0 CHILDCOUNT", "1 CHILDCOUNT");
+                var sqNotInv2 = `  SELECT   Y.salesp||'' PARENTACC,
+                                        2 LEVELNO,
+                                        1 CHILDCOUNT,
+                                        y.salesp||'-'||y.CODE||'' slsmn,
+                                        sp.name,
+                                        NVL (SUM (tqty), 0) pkqty,
+                                        NVL (SUM (sale_price * tqty), 0) sal_amt,
+                                        0 coll_amt,
+                                        0 avsales
+                                    FROM   c_ycust y, c_order1 o, salesp sp
+                                WHERE       o.ord_code = 9
+                                        AND o.saleinv IS NULL
+                                        AND o.ord_ref = y.code
+                                        AND sp.no = y.salesp
+                                        and o.ord_date>=:parameter.fromdate 
+                                        and o.ord_date<=:parameter.todate
+                                        AND y.salesp NOT IN
+                                                    (SELECT   DISTINCT x.salesp
+                                                    FROM   pur1 px, c_ycust x
+                                                    WHERE   x.code = px.c_cus_no AND px.invoice_code = 21
+                                                            and invoice_date>=:parameter.fromdate 
+                                                            and invoice_date<=:parameter.todate )
+                                GROUP BY   y.salesp||'', sp.name,y.salesp||'-'||y.code,Y.NAME`;
+                var sq2 = `SELECT   J.SLSMN||'' PARENTACC,
+                                2 LEVELNO,
+                                0 CHILDCOUNT,
+                                NVL (j.slsmn||'-'||j.C_CUS_NO, '-1') slsmn,
+                                NVL (INV_REFNM, '-') slsmn_name,
+                                SUM (allqty / pack) + NVL ( (dlvqty), 0) pkqty,
+                                SUM ( ( (PRICE + ADD_AMT_GROSS) / PACK) * (QTYOUT - QTYIN))
+                                + NVL ( (dlvamt), 0)
+                                    SAL_AMT,
+                                NVL ( (col.amt), 0) COLL_AMT,
+                                0 avgsales
+                            FROM   JOINED_PUR j,
+                                (  SELECT   c_ycust.CODE slsmn, NVL (SUM (credit), 0) amt
+                                        FROM   acc_transaction_up, c_ycust
+                                    WHERE       vou_code = 2
+                                            AND c_ycust.code = acc_transaction_up.cust_code
+                                            and vou_date>=:parameter.fromdate 
+                                            and vou_date<=:parameter.todate
+                                            and salesp>=:parameter.fromsales and salesp<=:parameter.tosales
+                                        GROUP BY   c_ycust.CODE) col,
+                                (  SELECT   y.code dlvslsmn,
+                                            SUM (tqty) dlvqty,
+                                            SUM (sale_price * tqty) dlvamt
+                                        FROM   c_order1 o, c_ycust y
+                                    WHERE       saleinv IS NULL
+                                            AND o.ord_code = 9
+                                            AND y.code = o.ord_ref
+                                            and o.ord_date>=:parameter.fromdate and o.ord_date<=:parameter.todate 
+                                            and y.salesp>=:parameter.fromsales and y.salesp<=:parameter.tosales
+                                            GROUP BY   y.code) dlvqr
+                        WHERE       j.INVOICE_CODE = 21
+                                AND j.C_CUS_NO = col.slsmn(+)
+                                AND j.c_cus_no = dlvqr.dlvslsmn(+)
+                                        and j.invoice_date>=:parameter.fromdate and
+                                        j.invoice_date<=:parameter.todate
+                                        and j.slsmn>=:parameter.fromsales and j.slsmn<=:parameter.tosales
+                                    GROUP BY   NVL (j.SLSMN||'', '-1'),
+                                J.SLSMN||'',
+                                j.slsmn||'-'||J.C_CUS_NO,
+                                NVL (j.SLSMN_NAME, '-'),
+                                INV_REFNM,
+                                NVL ( (col.amt), 0),
+                                NVL (dlvamt, 0),
+                                NVL (dlvqty, 0) `+
+                    ((iu == "Y" ? " union all " + sqNotInv2 : ""));
+                sq = sq + " union all " + sq2;
+            }
+            sq += " ORDER BY 4 ";
+
+
             sq = thatForm.frm.parseString(sq);
             var pars = Util.nvl(qryObj.rep.parameters, []);
 
@@ -384,6 +477,7 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                 p2: "",
                 qrNo: 1001,
             }, false).done(function (dt) {
+                var ics = thatForm.frm.getFieldValue("parameter.inclCusts");
                 if (dt.ret == "SUCCESS" && thatForm.qr != undefined) {
                     // var dtx = JSON.parse("{" + dt.data + "}").data;  
                     var paras = {
@@ -401,10 +495,10 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                     ld.getColByName("CHILDCOUNT").mHideCol = true;
 
                     ld.getColByName("SLSMN").mTitle = Util.getLangText("txtNo");
-                    ld.getColByName("SLSMN").mUIHelper.display_width = "60";
+                    ld.getColByName("SLSMN").mUIHelper.display_width = "150";
 
                     ld.getColByName("SLSMN_NAME").mTitle = Util.getLangText("txtSalesPerson");
-                    ld.getColByName("SLSMN_NAME").mUIHelper.display_width = "200";
+                    ld.getColByName("SLSMN_NAME").mUIHelper.display_width = "300";
 
                     ld.getColByName("PKQTY").mUIHelper.display_width = "100";
                     ld.getColByName("PKQTY").mUIHelper.display_align = "ALIGN_CENTER";
@@ -431,7 +525,7 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                     ld.getColByName("PKQTY").mSummary = "SUM";
                     ld.getColByName("COLL_AMT").mSummary = "SUM";
 
-                    var fntsize = Util.getLangDescrAR("12px", "16px");
+                    var fntsize = Util.getLangDescrAR("16px", "16px");
                     paras["tableClass"] = "class=\"tbl1\"";
                     paras["styleTableDetails"] = "style='font-size: " + fntsize + ";font-family: Arial;'";
                     paras["styleTableHeader"] = "style='background-color:lightblue;font-family: Arial'";
@@ -450,6 +544,10 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                             var sdf = new simpleDateFormat("MM/dd/yyyy");
                             var fromdt = sdf.format(thatForm.frm.objs["SLSMN1@parameter.fromdate"].obj.getDateValue());
                             var todt = sdf.format(thatForm.frm.objs["SLSMN1@parameter.todate"].obj.getDateValue());
+                            if (oData[rowno]["LEVELNO"] == 2) {
+                                var custcode = (oData[rowno]["SLSMN"]).split("-")[1];
+                                st = "UtilGen.execCmd('bin.forms.rp.coll formType=dialog formSize=100%,100% repno=0 para_PARAFORM=false para_EXEC_REP=true pcust=" + custcode + " fromdate=@" + fromdt + " todate=@" + todt + "', UtilGen.DBView, this, UtilGen.DBView.newPage)";
+                            } else
                             st = "UtilGen.execCmd('bin.forms.rp.coll formType=dialog formSize=100%,100% repno=0 para_PARAFORM=false para_EXEC_REP=true slsmn=" + oData[rowno]["SLSMN"] + " fromdate=@" + fromdt + " todate=@" + todt + "', UtilGen.DBView, this, UtilGen.DBView.newPage)";
                         }
 
@@ -458,7 +556,12 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                             var fromdt = sdf.format(thatForm.frm.objs["SLSMN1@parameter.fromdate"].obj.getDateValue());
                             var todt = sdf.format(thatForm.frm.objs["SLSMN1@parameter.todate"].obj.getDateValue());
 
-                            st = "UtilGen.execCmd('bin.forms.br.rep.rpBfrInvs formType=dialog formSize=100%,100% repno=0 para_PARAFORM=false para_EXEC_REP=true slsmn=" + oData[rowno]["SLSMN"] + " fromdate=@" + fromdt + " todate=@" + todt + "', UtilGen.DBView, this, UtilGen.DBView.newPage)";
+                            if (oData[rowno]["LEVELNO"] == 2) {
+                                var custcode = (oData[rowno]["SLSMN"]).split("-")[1];
+                                st = "UtilGen.execCmd('bin.forms.br.rep.rpBfrInvs formType=dialog formSize=100%,100% repno=0 para_PARAFORM=false para_EXEC_REP=true pcust=" + custcode + " fromdate=@" + fromdt + " todate=@" + todt + "', UtilGen.DBView, this, UtilGen.DBView.newPage)";
+                            }
+                            else
+                                st = "UtilGen.execCmd('bin.forms.br.rep.rpBfrInvs formType=dialog formSize=100%,100% repno=0 para_PARAFORM=false para_EXEC_REP=true slsmn=" + oData[rowno]["SLSMN"] + " fromdate=@" + fromdt + " todate=@" + todt + "', UtilGen.DBView, this, UtilGen.DBView.newPage)";
                         }
                         return st;
                     }
@@ -467,14 +570,33 @@ sap.ui.jsfragment("bin.forms.rp.slscol", {
                         if (rowno == -1)
                             return "border:groove;";
                         var st = "padding-left:10px;padding-right:10px;height:24px;";
-                        paras["hideTotals"] = false;
+                        paras["hideTotals"] = true;
+                        if (ics == "Y") {
+                            var st = "padding-left:5px;padding-right:5px;";
+                            if (oData[rowno]["CHILDCOUNT"] > 0 && oData[rowno]["PARENTACC"] != "")
+                                st += "font-weight:bold;height:30px;vertical-align:bottom;";
+                            if (oData[rowno]["SLSMN"] == null && col.endsWith("_AMT"))
+                                st += "vertical-align:top;";
+                            if (oData[rowno]["SLSMN"] == null && col == "SLSMN_NAME")
+                                st += "vertical-align:top;";
+                            if (oData[rowno]["ACCNO"] == "-" && col == "SLSMN_NAME")
+                                st += "vertical-align:top;";
+                            if (oData[rowno]["SLSMN"] == "-" && col.endsWith("_AMT"))
+                                st += "vertical-align:top;font-weight:bold;font-size:14px;";
+                            if (oData[rowno]["PARENTACC"] == "")
+                                st += "font-weight:bold;height:40px;vertical-align:bottom!important;";
+                        }
                         if (oData[rowno]["LEVELNO"] == -1)
                             st = "font-weight:bold;border-bottom:groove;background-color:lightgrey;";
 
                         return st;
                     }
                     paras["fnOnAddTotalRow"] = function (footerNode_fg, mapNode_fg) {
-                        // footerNode_fg["YTD_RATE"] = mapNode_fg["YTD_RATE"];                        
+                        // footerNode_fg["YTD_RATE"] = mapNode_fg["YTD_RATE"];      
+                        if (ics == "Y") {
+                            footerNode_fg["LEVELNO"] = mapNode_fg["LEVELNO"];
+                            footerNode_fg["AVGSALES"] = mapNode_fg["AVGSALES"];
+                        }
                     };
                     paras["fnOnFooter"] = function (footer) {
                         var dfq1 = new DecimalFormat("#,##0");
